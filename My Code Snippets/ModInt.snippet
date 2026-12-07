@@ -19,7 +19,6 @@
 private:
 	inline ModInt & normUpper() { if (val >= MOD) val -= MOD; return *this; }
 	inline ModInt & normLower() { if (val < 0) val += MOD; return *this; }
-	inline ModInt & norm() { return normUpper(), normLower(); }
 public:
 	constexpr static int numOfPrecalc = 1000006;
 	static ModInt inv[numOfPrecalc];
@@ -27,39 +26,35 @@ public:
 	static ModInt factInv[numOfPrecalc];
 	int val;
 	ModInt() : val(0) {}
-	ModInt(int n) : val(n) { if (val >= MOD || val <= -MOD) val %= MOD; norm(); }
-	ModInt(long long n) : ModInt((int)(n % MOD)) {}
-	ModInt & operator=(const ModInt & r) { val = r.val; return *this; }
+	template<class T, std::enable_if_t<std::is_integral_v<T>, int> = 0>
+	ModInt(T n) {
+		if constexpr (std::numeric_limits<T>::max() < MOD) val = static_cast<int>(n);
+		else if constexpr (std::is_signed_v<T>) val = static_cast<int>((n >= MOD || n <= -MOD) ? n % MOD : n);
+		else val = static_cast<int>(n >= static_cast<unsigned>(MOD) ? n % MOD : n);
+		normLower();
+	}
 	ModInt operator+() const { return *this; }
-	ModInt operator-() const { return ModInt(MOD - val); }
+	ModInt operator-() const { ModInt res; res.val = (val == 0) ? 0 : MOD - val; return res;
+	}
 	ModInt & operator+=(const ModInt & r) { val += r.val; return normUpper(); }
 	ModInt & operator-=(const ModInt & r) { val -= r.val; return normLower(); }
 	ModInt & operator*=(const ModInt & r) { val = (long long)val * r.val % MOD; return *this; }
-	ModInt & operator/=(ModInt r) { return *this *= (r.val < numOfPrecalc) ? inv[r.val] : (r ^= MOD - 2); }
-	ModInt & operator^=(int p) {
+	ModInt & operator/=(ModInt r) { assert(r.val != 0); return *this *= (r.val < numOfPrecalc) ? inv[r.val] : (r ^= MOD - 2); }
+	ModInt & operator^=(long long p) {
 		assert(p >= 0);
 		ModInt t(*this); *this = 1;
 		for (; p; p >>= 1, t *= t) if (p & 1) *this *= t;
 		return *this;
 	}
-	const ModInt operator+(const ModInt & r) const { return ModInt(*this) += r; }
-	const ModInt operator-(const ModInt & r) const { return ModInt(*this) -= r; }
-	const ModInt operator*(const ModInt & r) const { return ModInt(*this) *= r; }
-	const ModInt operator/(const ModInt & r) const { return ModInt(*this) /= r; }
-	const ModInt operator^(int p) const { return ModInt(*this) ^= p; }
-	bool operator==(const ModInt & r) const { return val == r.val; }
-	bool operator==(const int r) const { return *this == ModInt(r); }
-	bool operator!=(const ModInt & r) const { return val != r.val; }
-	bool operator!=(const int r) const { return *this != ModInt(r); }
+
+	friend ModInt operator+(ModInt l, const ModInt & r) { return l += r; }
+	friend ModInt operator-(ModInt l, const ModInt & r) { return l -= r; }
+	friend ModInt operator*(ModInt l, const ModInt & r) { return l *= r; }
+	friend ModInt operator/(ModInt l, const ModInt & r) { return l /= r; }
+	ModInt operator^(long long p) const { return ModInt(*this) ^= p; }
+	friend bool operator==(const ModInt & l, const ModInt & r) { return l.val == r.val; }
+	friend bool operator!=(const ModInt & l, const ModInt & r) { return !(l == r); }
 };
-const ModInt operator+(long long l, const ModInt & r) { return ModInt(l) += r; }
-const ModInt operator-(long long l, const ModInt & r) { return ModInt(l) -= r; }
-const ModInt operator*(long long l, const ModInt & r) { return ModInt(l) *= r; }
-const ModInt operator/(long long l, const ModInt & r) { return ModInt(l) /= r; }
-const ModInt operator+(int l, const ModInt & r) { return ModInt(l) += r; }
-const ModInt operator-(int l, const ModInt & r) { return ModInt(l) -= r; }
-const ModInt operator*(int l, const ModInt & r) { return ModInt(l) *= r; }
-const ModInt operator/(int l, const ModInt & r) { return ModInt(l) /= r; }
 
 std::ostream & operator<<(std::ostream & os, const ModInt & obj) { return os << obj.val; }
 /* friend */ std::istream & operator>>(std::istream & is, ModInt & obj) {
@@ -84,17 +79,20 @@ struct Init_ModInt {
 			ModInt::factInv[i] = ModInt::factInv[i - 1] * ModInt::inv[i];
 		}
 	}
-} _init_modint;
+} init_modint;
 
 ModInt Permutation(int n, int r) {
 	if (n < 0 || r < 0 || n < r) return 0;
+	assert(n < ModInt::numOfPrecalc);
 	return ModInt::fact[n] * ModInt::factInv[n - r];
 }
 ModInt Combination(int n, int r) {
 	if (n < 0 || r < 0 || n < r) return 0;
+	assert(n < ModInt::numOfPrecalc);
 	return ModInt::fact[n] * ModInt::factInv[n - r] * ModInt::factInv[r];
 }
-ModInt CombinationWithRepetition(ll n, ll r) {
+ModInt CombinationWithRepetition(int n, int r) {
+	if (n == 0 && r == 0) return 1;
 	return Combination(n + r - 1, r);
 }
 /** ModInt **/]]>
